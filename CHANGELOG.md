@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Demo database routing (story 8.1). The optional `DEMO_DATABASE_URL` names a separate database for demo visitors (a separate Neon project, so demo traffic can't use up production's compute allowance). `get_db()` connects demo sessions (`session["demo"]`) to it and everyone else to `DATABASE_URL`. A demo session never falls back to the main database: with `DEMO_DATABASE_URL` unset it raises `DemoUnavailable`, which clears the session and returns 503 `{"error": "demo unavailable"}` for `/api/` routes or redirects pages to `/login`. The demo database is migrated on its first use in each process rather than at startup, so cold starts don't wake it. The app refuses to start if `DEMO_DATABASE_URL` names the same host, port and database as `DATABASE_URL` (the error doesn't include either URL). `tests/test_demo_database.py` (12 tests) covers: demo saves landing only in the demo database, a demo user not seeing the main database's user with the same id, real sessions unchanged, refusal without fallback (no connection opened) for API and page requests, migrating once, the same-database comparison, and the startup guard. CI creates a second database (`sweat_demo_test`) in its Postgres container; locally the three tests that need it skip until `DEMO_DATABASE_URL` is set, and fail in CI if it's missing.
+
+### Changed
+- Roadmap: demo mode (Epic 8) moved ahead of Epics 6 and 7, with the public-facing hardening as story 8.9 before the demo goes live, the landing card as 8.6, and the tour (8.8) moved to a later release. Decision log entry added.
+
+### Security
+- Coverage tooling (`tools/coverage`, dev-only, never deployed): `npm audit fix` updated minimatch to 11.0.11, and a `glob` override (`^14.0.6`, now 14.0.8) replaces the vulnerable 13.0.7 that c8 12's `test-exclude` pulls in (GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g). `npm audit` reports 0 vulnerabilities and the coverage report still runs.
+
 ## 4.3.0 (2026-11-25)
 
 ### Added

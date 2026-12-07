@@ -7,7 +7,8 @@ from functools import wraps
 import psycopg
 from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, has_request_context, jsonify, redirect, render_template, request, session, url_for
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
 
 from db_migrations import run_migrations
@@ -17,6 +18,20 @@ load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.environ["FLASK_SECRET_KEY"]
 DATABASE_URL = os.environ["DATABASE_URL"]
+# Demo visitors' accounts live in their own database (see the decision log, 2026-10-31),
+# so a bug in a per-user check can only ever expose other temporary demo accounts.
+# Unset means demo mode is off.
+DEMO_DATABASE_URL = os.environ.get("DEMO_DATABASE_URL") or None
+
+
+def _same_database(a: str, b: str) -> bool:
+    """True when two connection strings name the same database on the same server."""
+    da, db = conninfo_to_dict(a), conninfo_to_dict(b)
+    return all(da.get(k) == db.get(k) for k in ("host", "port", "dbname"))
+
+
+if DEMO_DATABASE_URL and _same_database(DEMO_DATABASE_URL, DATABASE_URL):
+    raise RuntimeError("DEMO_DATABASE_URL must point at a separate database from DATABASE_URL")
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -47,11 +62,42 @@ def _visitor_today() -> date:
     return server
 
 
+class DemoUnavailable(Exception):
+    """A demo session asked for the database while demo mode is off."""
+
+
+def is_demo_session() -> bool:
+    return has_request_context() and bool(session.get("demo"))
+
+
+_demo_migrated = False
+
+
 def get_db():
-    conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+    """A connection to the database this request may use: the demo database for demo
+    sessions, the main one for everyone else. A demo session never falls back to the
+    main database."""
+    global _demo_migrated
+    demo = is_demo_session()
+    if demo and not DEMO_DATABASE_URL:
+        raise DemoUnavailable
+    conn = psycopg.connect(DEMO_DATABASE_URL if demo else DATABASE_URL, row_factory=dict_row)
     schema = app.config.get("DB_SCHEMA", "public")
     conn.execute(f"SET search_path TO {schema}")
+    if demo and not _demo_migrated:
+        # Migrated on first use rather than at startup, so app cold starts don't wake
+        # the demo database when nobody is using it.
+        run_migrations(conn)
+        _demo_migrated = True
     return conn
+
+
+@app.errorhandler(DemoUnavailable)
+def _demo_unavailable(_error):
+    session.clear()
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "demo unavailable"}), 503
+    return redirect(url_for("login_page"))
 
 
 def init_db():

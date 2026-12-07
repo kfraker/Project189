@@ -136,6 +136,51 @@ def unauthenticated_client(test_db):
     yield flask_app.test_client()
 
 
+# ── Demo database ────────────────────────────────────────────────────────────
+# Demo sessions use a separate database (DEMO_DATABASE_URL). CI creates one in its
+# Postgres container. Locally, point DEMO_DATABASE_URL at the demo project's dev branch;
+# until it's set, tests that need it are skipped locally but fail in CI.
+
+
+def demo_connect(schema=TEST_SCHEMA):
+    conn = psycopg.connect(app_module.DEMO_DATABASE_URL, row_factory=dict_row)
+    conn.execute(f"SET search_path TO {schema}")
+    return conn
+
+
+@pytest.fixture(scope="session")
+def _demo_test_schema():
+    if not app_module.DEMO_DATABASE_URL:
+        if os.environ.get("CI"):
+            pytest.fail("DEMO_DATABASE_URL must be set in CI")
+        pytest.skip("DEMO_DATABASE_URL isn't set, so demo database tests can't run locally")
+    admin = psycopg.connect(app_module.DEMO_DATABASE_URL, autocommit=True)
+    admin.execute(f"DROP SCHEMA IF EXISTS {TEST_SCHEMA} CASCADE")
+    admin.execute(f"CREATE SCHEMA {TEST_SCHEMA}")
+    admin.close()
+    conn = demo_connect()
+    run_migrations(conn)
+    conn.close()
+
+
+@pytest.fixture()
+def demo_client(test_db, _demo_test_schema):
+    """A client signed in to a demo session as demo user 1, with both the main and the
+    demo database's test schemas wiped."""
+    conn = demo_connect()
+    conn.execute("TRUNCATE " + ", ".join(_TABLES) + " RESTART IDENTITY CASCADE")
+    conn.execute("INSERT INTO users (id, username, password_hash) VALUES (1, 'demo', '')")
+    conn.commit()
+    conn.close()
+
+    flask_app.config["TESTING"] = True
+    c = flask_app.test_client()
+    with c.session_transaction() as sess:
+        sess["user_id"] = 1
+        sess["demo"] = True
+    yield c
+
+
 # ── Seed helpers ─────────────────────────────────────────────────────────────
 
 

@@ -30,6 +30,8 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://sweat:sweat@localhost:5432/sweat_test
+      # A second database in the same container stands in for the separate demo database.
+      DEMO_DATABASE_URL: postgresql://sweat:sweat@localhost:5432/sweat_demo_test
       # Dummy values — app.py requires these at import; tests never call Google.
       FLASK_SECRET_KEY: ci-only-not-a-secret
       GOOGLE_CLIENT_ID: ci-dummy-client-id
@@ -51,6 +53,9 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: tools/coverage/package-lock.json
+
+      - name: Create the demo test database
+        run: psql postgresql://sweat:sweat@localhost:5432/sweat_test -c "CREATE DATABASE sweat_demo_test"
 
       - name: Install dependencies
         run: |
