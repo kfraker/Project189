@@ -169,7 +169,11 @@ def demo_client(test_db, _demo_test_schema):
     demo database's test schemas wiped."""
     conn = demo_connect()
     conn.execute("TRUNCATE " + ", ".join(_TABLES) + " RESTART IDENTITY CASCADE")
-    conn.execute("INSERT INTO users (id, username, password_hash) VALUES (1, 'demo', '')")
+    conn.execute(
+        "INSERT INTO users (id, username, password_hash, expires_at) "
+        "VALUES (1, 'demo', '', now() + interval '5 minutes')"
+    )
+    conn.execute("SELECT setval(pg_get_serial_sequence('users', 'id'), 1)")  # new accounts start at 2
     conn.commit()
     conn.close()
 

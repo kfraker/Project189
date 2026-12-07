@@ -9,7 +9,7 @@ def test_fresh_db_records_migration_version(test_db):
     conn = connect()
     versions = {r["version"] for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
     conn.close()
-    assert versions == {1}
+    assert versions == {1, 2}
 
 
 def test_running_twice_is_idempotent(test_db):
@@ -36,7 +36,7 @@ def test_init_db_twice_is_idempotent(test_db):
     conn = connect()
     versions = {r["version"] for r in conn.execute("SELECT version FROM schema_migrations").fetchall()}
     conn.close()
-    assert versions == {1}
+    assert versions == {1, 2}
 
 
 def test_weight_columns_are_nullable(test_db):

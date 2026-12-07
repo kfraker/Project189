@@ -1,6 +1,7 @@
 import hashlib
 import os
 import re
+import secrets
 from datetime import date, timedelta
 from functools import wraps
 
@@ -71,6 +72,24 @@ def is_demo_session() -> bool:
 
 
 _demo_migrated = False
+
+# How long a demo account lives without activity. Browsers can't reliably report that a
+# visitor left, so an idle demo ends this long after its last request (story 8.5).
+DEMO_SESSION_TIMEOUT = timedelta(minutes=5)
+
+
+def create_demo_user(conn) -> int:
+    """Create a temporary demo account and return its id. It's marked with an expiry time
+    (real accounts have none), and only ever created in the demo database."""
+    if not is_demo_session():
+        raise RuntimeError("Demo accounts can only be created in a demo session")
+    row = conn.execute(
+        "INSERT INTO users (username, password_hash, expires_at) "
+        "VALUES (%s, '', now() + make_interval(secs => %s)) RETURNING id",
+        (f"demo-{secrets.token_hex(8)}", DEMO_SESSION_TIMEOUT.total_seconds()),
+    ).fetchone()
+    conn.commit()
+    return row["id"]
 
 
 def get_db():
@@ -218,6 +237,9 @@ def auth_google_callback():
     if email not in ALLOWED_EMAILS:
         return render_template("access_denied.html", owner_email=os.environ.get("OWNER_EMAIL", "")), 403
 
+    # A real sign-in ends any demo first, so the account is saved to the main database
+    # rather than the demo one, where it would be wiped.
+    session.clear()
     conn = get_db()
     try:
         row = conn.execute("SELECT id FROM users WHERE google_sub = %s", (sub,)).fetchone()
