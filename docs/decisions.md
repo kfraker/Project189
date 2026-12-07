@@ -2,6 +2,10 @@
 
 Key decisions behind Sweat Equity and why they were made. Newest first. Earlier entries were written up afterward from project history.
 
+## Build demo mode before the accessibility and security epics (2026-12-07)
+**Decision:** Epic 8 (demo mode) moves ahead of Epics 6 and 7. The public-facing hardening from 7.1 (input limits, secure cookies, security headers, each user seeing only their own data) becomes story 8.9, and it must be done before the demo button goes live. The sign-in page becomes a landing card offering Try the demo or Sign in. The character tour (8.8) ships in a later release.
+**Why:** a demo anyone can try without signing up is what recruiters and reviewers need, and it was the biggest gap against the portfolio standards. Today only allowlisted Google accounts can reach the app, and the demo opens it to anyone, so the hardening can't wait. The rest of 7.1, 7.2 and accessibility follow once the demo is live. Leaving the tour for later gets the demo out sooner, and gives time to approve the character's lines.
+
 ## Keep a daily Neon snapshot with a scheduled GitHub Action (2026-11-09)
 **Decision:** a daily GitHub Action replaces the free plan's single Neon snapshot with a fresh one, using a Neon API key scoped to this project and stored as a GitHub secret. Before each release it's also run by hand. It only deletes snapshots it made.
 **Why:** Neon's free plan keeps only 6 hours of history, and its one manual snapshot doesn't renew itself, so a problem noticed the next day couldn't be undone. Daily scheduled snapshots and longer history need a paid plan. A daily encrypted export kept in GitHub was turned down: it would put the production database password in GitHub, and this public repo's Action files can be downloaded by any signed-in GitHub user, so it would rely entirely on the encryption. **Gap:** there's only ever one snapshot. A problem that started more than 6 hours ago and is still unnoticed when the next snapshot runs can't be recovered. The runbook's first step, disabling the workflow, protects the good snapshot once a problem is found.

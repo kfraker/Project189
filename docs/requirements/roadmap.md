@@ -51,21 +51,28 @@ No new accounts or services: checks run on GitHub Actions and backups stay on Ne
 - **5.4 Prove the restore** (S). Restore into a throwaway Neon branch, compare row counts with production, time it, then delete the branch. Done: on 2026-11-16 both instant restore and the daily snapshot restored into throwaway branches with every table matching production, in 10.7–12.7 seconds, and the results are in the [runbook](../restore.md#proven-restore). The test found that the production branch also holds the Faceless Channels database, so a whole-branch restore would roll both apps back, and the runbook now warns about this.
 - **5.5 Release v4.3.0** (S, needs approval). Done: v4.3.0 is live, tagged and published as a GitHub Release, and `/health` answers "ok" on the live site. On 2026-11-25 a manual run of the daily check passed on the live site, a run pointed at a broken address failed on all five pages and GitHub's failure email arrived, and a manual backup run replaced the old snapshot, leaving one fresh one in Neon.
 
-## Epic 6: Accessibility checks
-- **6.1 Automated accessibility tests** (M). **Done when:** every page is checked automatically against WCAG 2.2 AA in CI, and issues found are fixed or deliberately deferred.
-
-## Epic 7: Ready for public visitors
-- **7.1 Security review and hardening** (M). **Done when:** a review is complete and its findings are resolved, including input limits, secure cookies and security headers.
-- **7.2 Hosting secrets** (S). **Done when:** database credentials are rotated and stored as hidden secrets.
-
 ## Epic 8: Demo mode
-*Goal: anyone can try the full app in one click, with no sign-up.*
+*Status: in progress, moved ahead of Epics 6 and 7 on 2026-12-07 (see the decision log). Goal: anyone can try the full app in one click, with no sign-up.*
+
+Order of work: 8.1, 8.2, 8.3, 8.4, 8.5, 8.9, 8.6, 8.7, then release v4.4.0. 8.9 must be done before the demo button goes live. 8.8 follows in a later release.
 
 - **8.1 A separate demo database** (S). **Done when:** tests prove a demo session can't reach the main database, and the main database holds no demo data.
 - **8.2 Temporary accounts** (S). **Done when:** demo accounts are marked as temporary, and real accounts are unaffected.
 - **8.3 Realistic mock data** (M). About four months of history ending yesterday: steady progress with a plateau, an unbroken recent streak, varied workouts and notes, and today left open to log. **Done when:** every page looks fully used, and setup takes about 2 seconds or less.
 - **8.4 Start a demo** (S). **Done when:** two visitors get separate accounts and can't see each other's changes, crawlers can't create accounts, and a limit on active demos gives a friendly message when reached.
 - **8.5 End and wipe** (M). Log out wipes the account immediately. Refreshing and changing pages keep working. Closing the page ends the session about 5 minutes later, because browsers can't reliably report that someone left. **Done when:** tests cover all of these, and every data table is cleared.
-- **8.6 Demo Mode button** (S). **Done when:** it works from the sign-in page on desktop and phones and by keyboard, and shows a "Setting up…" state.
-- **8.7 Demo indicators** (S). **Done when:** demo accounts show a DEMO badge, End Demo and Replay Tour, and real accounts see no change.
-- **8.8 Video-game character tour** (M). The headband-and-mustache character pops up with a chat bubble and types out his lines while the page dims and a neon ring highlights what he's talking about. About five stops, ending on Home. **Done when:** it can be completed, skipped and replayed at desktop and phone sizes, with keyboard, screen reader and reduced-motion support, and the app works normally afterward.
+- **8.9 Hardening for public visitors** (M). The public-facing part of 7.1, pulled forward because the demo lets anyone in. **Done when:** request sizes and inputs are limited, session cookies are secure, security headers are set, and a test proves every data route shows a user only their own data.
+- **8.6 Landing page with a demo choice** (S). The sign-in page becomes a landing card with the same look and "Sweat Equity" title, and two buttons: Try the demo, then Sign in. Sign in swaps the card to today's Google sign-in, with a Back link. **Done when:** both views are the same card size, so switching doesn't jump; it works on desktop, phones and by keyboard; and Try the demo shows a "Setting up…" state.
+- **8.7 Demo indicators** (S). **Done when:** demo accounts show a DEMO badge and End Demo, and real accounts see no change.
+- **8.8 Video-game character tour** (M, later release). The headband-and-mustache character pops up with a chat bubble and types out his lines while the page dims and a neon ring highlights what he's talking about. About five stops, ending on Home. Adds Replay Tour to the demo menu. **Done when:** it can be completed, skipped and replayed at desktop and phone sizes, with keyboard, screen reader and reduced-motion support, and the app works normally afterward.
+
+## Epic 7: Ready for public visitors
+*The public-facing hardening moved into 8.9.*
+
+- **7.1 Security review** (M). **Done when:** a full review is complete and its findings are resolved, beyond what 8.9 covered.
+- **7.2 Hosting secrets** (S). **Done when:** database credentials are rotated and stored as hidden secrets.
+
+## Epic 6: Accessibility checks
+*Status: on hold since 2026-11-26, until the demo is live.*
+
+- **6.1 Automated accessibility tests** (M). **Done when:** every page is checked automatically against WCAG 2.2 AA in CI, and issues found are fixed or deliberately deferred.
