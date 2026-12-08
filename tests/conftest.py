@@ -164,11 +164,19 @@ def _demo_test_schema():
 
 
 @pytest.fixture()
-def demo_client(test_db, _demo_test_schema):
+def demo_db(test_db, _demo_test_schema):
+    """Both the main and the demo database's test schemas wiped."""
+    conn = demo_connect()
+    conn.execute("TRUNCATE " + ", ".join(_TABLES) + " RESTART IDENTITY CASCADE")
+    conn.commit()
+    conn.close()
+
+
+@pytest.fixture()
+def demo_client(demo_db):
     """A client signed in to a demo session as demo user 1, with both the main and the
     demo database's test schemas wiped."""
     conn = demo_connect()
-    conn.execute("TRUNCATE " + ", ".join(_TABLES) + " RESTART IDENTITY CASCADE")
     conn.execute(
         "INSERT INTO users (id, username, password_hash, expires_at) "
         "VALUES (1, 'demo', '', now() + interval '5 minutes')"

@@ -12,6 +12,7 @@ from flask import Flask, has_request_context, jsonify, redirect, render_template
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
 
+import demo_data
 from db_migrations import run_migrations
 
 load_dotenv()
@@ -269,6 +270,61 @@ def auth_google_callback():
 def logout():
     session.clear()
     return redirect(url_for("login_page"))
+
+
+# ── Demo mode (story 8.4) ───────────────────────────────────────────────────
+
+# At most this many demo accounts can be active at once, to protect the demo database's
+# free compute allowance. Override with DEMO_MAX_ACTIVE.
+DEMO_MAX_ACTIVE = int(os.environ.get("DEMO_MAX_ACTIVE", "20"))
+DEMO_FULL_MESSAGE = "The demo is busy right now. Please try again in a few minutes."
+_DEMO_LOCK = 189_804  # pg_advisory_xact_lock key: one demo start at a time checks the limit
+_BOT_AGENT = re.compile(r"bot|crawl|spider|slurp|facebookexternalhit|preview|curl|wget|python-requests", re.I)
+
+
+@app.route("/robots.txt")
+def robots_txt():
+    """Polite crawlers stay out of the API, including starting a demo."""
+    return "User-agent: *\nDisallow: /api/\n", 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
+@app.route("/api/demo/start", methods=["POST"])
+def start_demo():
+    """Start a demo: a fresh temporary account filled with mock data, in the demo database.
+
+    Only the landing page's script can call it: a POST with the X-Requested-With header,
+    which links, crawlers and other sites' forms can't send. Self-declared bots are turned
+    away too. The page sends the visitor's date as ?today=, so the history ends yesterday
+    on their clock."""
+    if request.headers.get("X-Requested-With") != "fetch" or _BOT_AGENT.search(request.user_agent.string or ""):
+        return jsonify({"error": "forbidden"}), 403
+
+    session.clear()
+    session["demo"] = True
+    conn = get_db()
+    try:
+        # The lock lasts until create_demo_user commits, so two visitors arriving at once
+        # can't both take the last place.
+        conn.execute("SELECT pg_advisory_xact_lock(%s)", (_DEMO_LOCK,))
+        active = conn.execute("SELECT COUNT(*) AS c FROM users WHERE expires_at > now()").fetchone()["c"]
+        if active >= DEMO_MAX_ACTIVE:
+            conn.rollback()
+            session.clear()
+            return jsonify({"error": "demo full", "message": DEMO_FULL_MESSAGE}), 503, {"Retry-After": "300"}
+        user_id = create_demo_user(conn)
+        try:
+            demo_data.seed_account(conn, user_id, _visitor_today())
+        except Exception:
+            conn.rollback()
+            conn.execute("DELETE FROM users WHERE id = %s", (user_id,))
+            conn.commit()
+            session.clear()
+            raise
+    finally:
+        conn.close()
+
+    session["user_id"] = user_id
+    return jsonify({"redirect": url_for("home")})
 
 
 @app.route("/")
