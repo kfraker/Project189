@@ -10,6 +10,19 @@ window.savePref = function (key, value) {
     });
 };
 
+/* ── Signed out mid-visit (a demo ended, or the session lapsed): back to sign in ── */
+(function () {
+    const realFetch = window.fetch.bind(window);
+    window.fetch = function (...args) {
+        return realFetch(...args).then((res) => {
+            if (res.status === 401 && new URL(res.url, location.href).pathname.startsWith('/api/')) {
+                window.location.href = '/login';
+            }
+            return res;
+        });
+    };
+})();
+
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 requestAnimationFrame(() =>
     requestAnimationFrame(() => {

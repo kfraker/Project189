@@ -15,6 +15,9 @@ name = "Reach the sign-in page and start signing in"
 [sign-out]
 name = "Log out, or be sent to sign-in when the session ends"
 
+[end-demo]
+name = "End a demo by logging out or leaving, and have its account wiped"
+
 [move-between-pages]
 name = "Move between Home, Weigh-ins and Workouts"
 

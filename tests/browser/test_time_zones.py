@@ -28,7 +28,8 @@ def weights(signed_in_page, client, request):
     signed_in_page.clock.set_fixed_time(f"{TODAY.isoformat()}T21:00:00{request.cls.OFFSET}")
 
     def open_weights(weekly_mode="rolling"):
-        signed_in_page.add_init_script(f"localStorage.setItem('pref_weekly_mode', '{weekly_mode}')")
+        # Saved to the account, as the app does: the page drops settings the account lacks.
+        client.post("/api/preference", json={"key": "pref_weekly_mode", "value": weekly_mode})
         signed_in_page.goto("/weights")
         signed_in_page.wait_for_load_state("networkidle")
         return signed_in_page

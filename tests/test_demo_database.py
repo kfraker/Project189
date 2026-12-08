@@ -120,7 +120,8 @@ def test_same_database(a, b, same):
 
 
 def test_app_refuses_to_start_when_demo_url_is_the_main_database():
-    env = dict(os.environ, DEMO_DATABASE_URL=app_module.DATABASE_URL)
+    url = app_module.DATABASE_URL  # both set, as the tests' URL differs from .env's pooled one
+    env = dict(os.environ, DATABASE_URL=url, DEMO_DATABASE_URL=url)
     result = subprocess.run(
         [sys.executable, "-c", "import app"],
         env=env,

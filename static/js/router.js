@@ -48,6 +48,7 @@
         'applyCursorSet',
         '__returnToMenu',
         '__consumeReturnToMenu',
+        'fetch', // wrapped to send a signed-out visitor back to sign-in
         // router.js
         'registerPage',
         'appRouter',

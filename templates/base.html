@@ -718,9 +718,16 @@
 </footer>
 
 <script>
-    /* ── Hydrate localStorage from server prefs (must run before any getItem) ── */
+    /* ── Hydrate localStorage from server prefs (must run before any getItem) ──
+       Saved settings (fight_*, pref_*, chart_*) mirror this account exactly: any left by
+       another account or a demo in this browser are removed. pref_section_* (which
+       settings sections are collapsed) stays on this device. */
     (function () {
         var prefs = {{ prefs | tojson }};
+        Object.keys(localStorage).forEach(function (k) {
+            var saved = /^(fight_|pref_|chart_)/.test(k) && k.indexOf('pref_section_') !== 0;
+            if (saved && !Object.prototype.hasOwnProperty.call(prefs, k)) localStorage.removeItem(k);
+        });
         Object.keys(prefs).forEach(function (k) { localStorage.setItem(k, prefs[k]); });
     })();
 </script>

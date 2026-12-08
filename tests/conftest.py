@@ -23,6 +23,18 @@ pytest_plugins = ["tests.flow_coverage"]
 
 TEST_SCHEMA = "test"
 
+
+def _direct(url):
+    """Neon's direct endpoint for a pooled URL. The pooler hands each transaction to any
+    free server connection, which drops SET search_path after a commit, so tests could
+    leave the test schema mid-request (see test_test_connections.py). Production always
+    uses public, the default, so only tests need this."""
+    return url.replace("-pooler.", ".", 1) if url else url
+
+
+app_module.DATABASE_URL = _direct(app_module.DATABASE_URL)
+app_module.DEMO_DATABASE_URL = _direct(app_module.DEMO_DATABASE_URL)
+
 _TABLES = ("workout_day_notes", "workouts", "preferences", "settings", "weights", "users")
 
 

@@ -68,6 +68,10 @@ class DemoUnavailable(Exception):
     """A demo session asked for the database while demo mode is off."""
 
 
+class DemoEnded(Exception):
+    """A demo session's account has expired or been wiped."""
+
+
 def is_demo_session() -> bool:
     return has_request_context() and bool(session.get("demo"))
 
@@ -93,6 +97,40 @@ def create_demo_user(conn) -> int:
     return row["id"]
 
 
+def _delete_demo_users(conn, condition, params=()):
+    """Delete matching temporary accounts and every row they own. Accounts with no expiry
+    (real ones) are never matched."""
+    ids = [
+        r["id"]
+        for r in conn.execute(
+            f"SELECT id FROM users WHERE expires_at IS NOT NULL AND ({condition})",  # noqa: S608 - fixed conditions
+            params,
+        ).fetchall()
+    ]
+    if ids:
+        for table in demo_data.TABLES:
+            conn.execute(f"DELETE FROM {table} WHERE user_id = ANY(%s)", (ids,))  # noqa: S608 - fixed table names
+        conn.execute("DELETE FROM users WHERE id = ANY(%s)", (ids,))
+    conn.commit()
+    return len(ids)
+
+
+def wipe_demo_account(conn, user_id) -> int:
+    """Delete one demo account and all its data, straight away (logging out)."""
+    if not is_demo_session():
+        raise RuntimeError("Demo accounts can only be wiped in a demo session")
+    return _delete_demo_users(conn, "id = %s", (user_id,))
+
+
+def sweep_expired_demos(conn) -> int:
+    """Delete every demo account that has passed its expiry, with all its data. Visitors
+    who close the page never log out, so their accounts are cleared this way, the next
+    time someone starts a demo or logs out of one."""
+    if not is_demo_session():
+        raise RuntimeError("Demo accounts can only be swept in a demo session")
+    return _delete_demo_users(conn, "expires_at <= now()")
+
+
 def get_db():
     """A connection to the database this request may use: the demo database for demo
     sessions, the main one for everyone else. A demo session never falls back to the
@@ -109,7 +147,27 @@ def get_db():
         # the demo database when nobody is using it.
         run_migrations(conn)
         _demo_migrated = True
+    if demo and "user_id" in session:
+        # Every request a demo visitor makes keeps their account alive for another
+        # DEMO_SESSION_TIMEOUT. Once it has lapsed it can't be revived: the demo is over.
+        alive = conn.execute(
+            "UPDATE users SET expires_at = now() + make_interval(secs => %s) "
+            "WHERE id = %s AND expires_at > now() RETURNING id",
+            (DEMO_SESSION_TIMEOUT.total_seconds(), session["user_id"]),
+        ).fetchone()
+        conn.commit()
+        if not alive:
+            conn.close()
+            raise DemoEnded
     return conn
+
+
+@app.errorhandler(DemoEnded)
+def _demo_ended(_error):
+    session.clear()
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "demo ended"}), 401
+    return redirect(url_for("login_page"))
 
 
 @app.errorhandler(DemoUnavailable)
@@ -268,6 +326,16 @@ def auth_google_callback():
 
 @app.route("/logout")
 def logout():
+    if is_demo_session() and "user_id" in session:
+        try:
+            conn = get_db()
+            try:
+                wipe_demo_account(conn, session["user_id"])
+                sweep_expired_demos(conn)
+            finally:
+                conn.close()
+        except (DemoEnded, DemoUnavailable):
+            pass  # already expired (the next sweep clears it), or demo mode is off
     session.clear()
     return redirect(url_for("login_page"))
 
@@ -299,10 +367,14 @@ def start_demo():
     if request.headers.get("X-Requested-With") != "fetch" or _BOT_AGENT.search(request.user_agent.string or ""):
         return jsonify({"error": "forbidden"}), 403
 
+    previous = session.get("user_id") if session.get("demo") else None
     session.clear()
     session["demo"] = True
     conn = get_db()
     try:
+        if previous:
+            wipe_demo_account(conn, previous)  # starting over replaces the old demo
+        sweep_expired_demos(conn)  # commits, so it runs before the lock is taken
         # The lock lasts until create_demo_user commits, so two visitors arriving at once
         # can't both take the last place.
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (_DEMO_LOCK,))
