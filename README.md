@@ -155,7 +155,7 @@ Local development and `dev` preview deployments use a Neon branch called `dev`, 
 
 To work against the sandbox, copy the `dev` branch's connection strings (database `neondb`) from Neon into `.env` as `DATABASE_URL` and `DATABASE_URL_UNPOOLED`, and set `APP_ENV=sandbox`.
 
-- **Fill an account with mock data:** `python tools/sandbox/seed_mock_data.py` replaces the `OWNER_EMAIL` account's data with about four months of realistic history, ending yesterday. Pass `--user-id N` for another account. It refuses to run unless `APP_ENV=sandbox`.
+- **Fill an account with mock data:** `python tools/sandbox/seed_mock_data.py` replaces the `OWNER_EMAIL` account's data with about four months of realistic history, ending yesterday. It's the same history a demo account gets (`demo_data.py`), and takes about 2 seconds. Pass `--user-id N` for another account. It refuses to run unless `APP_ENV=sandbox`.
 - **Reset the sandbox:** in Neon, open the `dev` branch and choose **Reset from parent**. This throws away sandbox changes and brings in a fresh copy of production, so run the command above afterwards if you want mock data again.
 
 ## Releases and rollback
