@@ -42,9 +42,9 @@ class TestWeightConversion:
         """Same formula used in both endpoints."""
         lbs = 185.5
         seed_weight(client, TODAY, lbs)
-        seed_setting(client, "start", lbs)
+        seed_setting(client, "starting_weight", lbs)
         weight_kg = client.get("/api/weights?range=all").get_json()[0]["weight_kg"]
-        setting_kg = client.get("/api/settings").get_json()["start"]["value_kg"]
+        setting_kg = client.get("/api/settings").get_json()["starting_weight"]["value_kg"]
         assert weight_kg == setting_kg
 
 
@@ -121,21 +121,21 @@ class TestDashboardWorkflows:
 
     def test_weight_lost_is_start_minus_current(self, client):
         """Client calculates weight lost; verify the data for it is correct."""
-        seed_setting(client, "start", 220.0)
+        seed_setting(client, "starting_weight", 220.0)
         seed_weight(client, TODAY, 200.0)
         settings = client.get("/api/settings").get_json()
         latest = client.get("/api/latest-weight").get_json()
-        weight_lost = settings["start"]["value_lbs"] - latest["weight_lbs"]
+        weight_lost = settings["starting_weight"]["value_lbs"] - latest["weight_lbs"]
         assert weight_lost == pytest.approx(20.0)
 
     def test_goal_progress_data_is_accessible(self, client):
-        seed_setting(client, "start", 220.0)
-        seed_setting(client, "goal", 180.0)
+        seed_setting(client, "starting_weight", 220.0)
+        seed_setting(client, "goal_weight", 180.0)
         seed_weight(client, TODAY, 200.0)
         settings = client.get("/api/settings").get_json()
         latest = client.get("/api/latest-weight").get_json()
-        total_to_lose = settings["start"]["value_lbs"] - settings["goal"]["value_lbs"]
-        already_lost = settings["start"]["value_lbs"] - latest["weight_lbs"]
+        total_to_lose = settings["starting_weight"]["value_lbs"] - settings["goal_weight"]["value_lbs"]
+        already_lost = settings["starting_weight"]["value_lbs"] - latest["weight_lbs"]
         progress_pct = already_lost / total_to_lose * 100
         assert total_to_lose == pytest.approx(40.0)
         assert already_lost == pytest.approx(20.0)

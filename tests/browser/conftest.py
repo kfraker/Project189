@@ -125,8 +125,11 @@ def browser_type_launch_args(browser_type_launch_args):
 
 @pytest.fixture(scope="session")
 def browser_context_args(browser_context_args, app_server):
-    """Every page's relative URLs ("/", "/weights") resolve against the live server."""
-    return {**browser_context_args, "base_url": app_server}
+    """Every page's relative URLs ("/", "/weights") resolve against the live server.
+
+    The app's Content Security Policy blocks eval, which Playwright's wait_for_function
+    uses, so these pages bypass it; test_security_policy.py runs pages with it enforced."""
+    return {**browser_context_args, "base_url": app_server, "bypass_csp": True}
 
 
 @pytest.fixture(autouse=True)

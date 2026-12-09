@@ -717,7 +717,7 @@
     </button>
 </footer>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
     /* ── Hydrate localStorage from server prefs (must run before any getItem) ──
        Saved settings (fight_*, pref_*, chart_*) mirror this account exactly: any left by
        another account or a demo in this browser are removed. pref_section_* (which

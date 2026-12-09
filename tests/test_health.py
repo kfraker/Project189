@@ -58,7 +58,8 @@ def test_failed_query_answers_503(unauthenticated_client, monkeypatch):
 def test_failure_details_stay_out_of_the_response(unauthenticated_client, database_down):
     res = unauthenticated_client.get("/health")
     text = res.get_data(as_text=True).lower()
-    headers = " ".join(f"{k} {v}" for k, v in res.headers.items()).lower()
+    # The policy header names the pinned Chart.js file, whose "@4.4.0" isn't a leak.
+    headers = " ".join(f"{k} {v}" for k, v in res.headers.items()).replace(app_module.CHART_JS_URL, "").lower()
     for hint in SECRET_HINTS:
         assert hint not in text and hint not in headers, hint
 

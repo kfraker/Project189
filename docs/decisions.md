@@ -2,6 +2,10 @@
 
 Key decisions behind Sweat Equity and why they were made. Newest first. Earlier entries were written up afterward from project history.
 
+## Input limits instead of a rate limit for the demo (2026-12-08)
+**Decision:** story 8.9 limits what each request and each account can hold (16 KB per request, at most 50 workouts a day, dates from 1900 to tomorrow, 100 saved preferences, 500-character notes), rather than limiting how many requests a visitor can make. Scripts get a strict Content Security Policy with a per-response nonce; inline styles stay allowed.
+**Why:** the limits are free, need no new service, and also protect real accounts. Demo accounts already can't pile up: at most 20 run at once and each is wiped 5 minutes after its last request. Allowing inline styles avoids rewriting every template's style attributes, and styles can't run code; scripts are where the risk is. **Gap:** nothing stops one visitor sending many requests quickly. A request-rate limit is left for the 7.1 security review, which will check what Vercel's free plan offers before adding anything.
+
 ## Build demo mode before the accessibility and security epics (2026-12-07)
 **Decision:** Epic 8 (demo mode) moves ahead of Epics 6 and 7. The public-facing hardening from 7.1 (input limits, secure cookies, security headers, each user seeing only their own data) becomes story 8.9, and it must be done before the demo button goes live. The sign-in page becomes a landing card offering Try the demo or Sign in. The character tour (8.8) ships in a later release.
 **Why:** a demo anyone can try without signing up is what recruiters and reviewers need, and it was the biggest gap against the portfolio standards. Today only allowlisted Google accounts can reach the app, and the demo opens it to anyone, so the hardening can't wait. The rest of 7.1, 7.2 and accessibility follow once the demo is live. Leaving the tour for later gets the demo out sooner, and gives time to approve the character's lines.

@@ -13,12 +13,12 @@ def test_weights_are_isolated_between_users(client, other_client):
 
 
 def test_settings_are_isolated_between_users(client, other_client):
-    client.post("/api/setting", json={"key": "goal", "value_lbs": 170})
+    client.post("/api/setting", json={"key": "goal_weight", "value_lbs": 170})
     assert other_client.get("/api/settings").get_json() == {}
 
-    other_client.post("/api/setting", json={"key": "goal", "value_lbs": 220})
+    other_client.post("/api/setting", json={"key": "goal_weight", "value_lbs": 220})
     client_settings = client.get("/api/settings").get_json()
-    assert client_settings["goal"]["value_lbs"] == 170
+    assert client_settings["goal_weight"]["value_lbs"] == 170
 
 
 def test_preferences_are_isolated_between_users(client, other_client):

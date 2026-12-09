@@ -1,4 +1,5 @@
 import hashlib
+import math
 import os
 import re
 import secrets
@@ -8,7 +9,7 @@ from functools import wraps
 import psycopg
 from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
-from flask import Flask, has_request_context, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, g, has_request_context, jsonify, redirect, render_template, request, session, url_for
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
 
@@ -19,6 +20,21 @@ load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = os.environ["FLASK_SECRET_KEY"]
+
+
+def _served_over_https() -> bool:
+    """True on Vercel (production and previews), which serves only HTTPS and sets VERCEL."""
+    return bool(os.environ.get("VERCEL"))
+
+
+# Story 8.9: the demo lets anyone in, so requests are capped and the session cookie is
+# locked down. Local runs are plain HTTP, so the cookie is HTTPS-only on Vercel.
+app.config.update(
+    MAX_CONTENT_LENGTH=16 * 1024,  # the largest real request (a 500-character note) is ~3 KB
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",  # Lax, not Strict: Google's sign-in redirect must carry it
+    SESSION_COOKIE_SECURE=_served_over_https(),
+)
 DATABASE_URL = os.environ["DATABASE_URL"]
 # Demo visitors' accounts live in their own database (see the decision log, 2026-10-31),
 # so a bug in a per-user check can only ever expose other temporary demo accounts.
@@ -37,6 +53,18 @@ if DEMO_DATABASE_URL and _same_database(DEMO_DATABASE_URL, DATABASE_URL):
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
+# Input limits (story 8.9). Wide enough for any real entry, tight enough that one visitor
+# can't fill the database or break a column.
+EARLIEST_DATE = date(1900, 1, 1)
+WEIGHT_MAX_LBS = 1500.0
+KCAL_MAX = 20000
+NOTE_MAX = 500
+WORKOUTS_MAX_PER_DAY = 50
+SETTING_KEYS = {"goal_weight", "starting_weight"}
+PREF_KEY_RE = re.compile(r"[a-z0-9_]{1,64}")
+PREF_VALUE_MAX = 500
+PREFS_MAX_PER_USER = 100
+
 
 def _valid_date(s: str) -> bool:
     if not isinstance(s, str) or not _DATE_RE.match(s):
@@ -46,6 +74,33 @@ def _valid_date(s: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+def _json_body() -> dict:
+    """The request's JSON object, or {} for anything else (a list, a number, bad JSON)."""
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}
+
+
+def _number(value):
+    """A finite number from a JSON value, or None. true/false, NaN and infinity are refused
+    (Python's float() accepts "nan" and "inf", and JSON true would read as 1)."""
+    if isinstance(value, bool):
+        return None
+    try:
+        n = float(value)
+    except (TypeError, ValueError):
+        return None
+    return n if math.isfinite(n) else None
+
+
+def _date_in_range(s: str) -> bool:
+    """A date that can be saved: from 1900 to tomorrow on the server's clock (the visitor's
+    date can be a day ahead of UTC). The pages never offer a future date."""
+    return EARLIEST_DATE <= date.fromisoformat(s) <= _server_today() + timedelta(days=1)
+
+
+DATE_RANGE_ERROR = "date must be between 1900-01-01 and today"
 
 
 def _server_today() -> date:
@@ -227,6 +282,62 @@ def _cache_static_files(response):
     if request.path.startswith("/static/") and not app.debug and response.status_code == 200:
         age = "public, max-age=31536000, immutable" if request.args.get("v") else "public, max-age=86400"
         response.headers["Cache-Control"] = age
+    return response
+
+
+@app.errorhandler(413)
+def _too_large(_error):
+    return jsonify({"error": "request too large"}), 413
+
+
+def csp_nonce() -> str:
+    """A fresh random value per response that marks the page's own inline script as allowed."""
+    if "csp_nonce" not in g:
+        g.csp_nonce = secrets.token_urlsafe(16)
+    return g.csp_nonce
+
+
+@app.context_processor
+def _inject_csp_nonce():
+    return {"csp_nonce": csp_nonce}
+
+
+# Content Security Policy (story 8.9): scripts only from this site, the page's one inline
+# script (by nonce) and the pinned Chart.js file. Inline styles stay allowed because the
+# templates and page scripts use style attributes throughout; styles can't run code.
+CHART_JS_URL = "https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"
+
+
+def _content_security_policy() -> str:
+    return "; ".join(
+        [
+            "default-src 'self'",
+            f"script-src 'self' 'nonce-{csp_nonce()}' {CHART_JS_URL}",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src 'self' https://fonts.gstatic.com",
+            "img-src 'self' data:",
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'none'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+        ]
+    )
+
+
+@app.after_request
+def _security_headers(response):
+    """Headers that stop other sites framing the app, browsers guessing file types, and
+    injected scripts running."""
+    h = response.headers
+    h["Content-Security-Policy"] = _content_security_policy()
+    h["X-Content-Type-Options"] = "nosniff"
+    h["X-Frame-Options"] = "DENY"
+    h["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    h["Cross-Origin-Opener-Policy"] = "same-origin"
+    if app.config["SESSION_COOKIE_SECURE"]:
+        h["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
     return response
 
 
@@ -439,25 +550,28 @@ def weights_page():
 @app.route("/api/weight", methods=["POST"])
 @login_required
 def save_weight():
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
 
     if "weight_lbs" not in data or "date" not in data:
         return jsonify({"error": "Missing required fields: weight_lbs, date"}), 400
 
-    try:
-        weight_lbs = float(data["weight_lbs"])
-    except (TypeError, ValueError):
+    weight_lbs = _number(data["weight_lbs"])
+    if weight_lbs is None:
         return jsonify({"error": "weight_lbs must be a number"}), 400
 
     if weight_lbs <= 0:
         return jsonify({"error": "weight_lbs must be greater than zero"}), 400
+    if weight_lbs > WEIGHT_MAX_LBS:
+        return jsonify({"error": "weight_lbs must be at most 1500"}), 400
 
     entry_date = data["date"]
     if not _valid_date(entry_date):
         return jsonify({"error": "date must be a valid ISO date (YYYY-MM-DD)"}), 400
+    if not _date_in_range(entry_date):
+        return jsonify({"error": DATE_RANGE_ERROR}), 400
 
     overwrite = data.get("overwrite", False)
-    notes = str(data.get("notes", "")).strip()[:500]
+    notes = str(data.get("notes", "")).strip()[:NOTE_MAX]
     weight_kg = round(weight_lbs / 2.2046, 1)
 
     conn = get_db()
@@ -598,6 +712,8 @@ def weight_stats():
 @app.route("/api/weight/<string:entry_date>", methods=["DELETE"])
 @login_required
 def delete_weight(entry_date):
+    if not _valid_date(entry_date):
+        return jsonify({"error": "date must be a valid ISO date (YYYY-MM-DD)"}), 400
     conn = get_db()
     try:
         cursor = conn.execute("DELETE FROM weights WHERE user_id = %s AND date = %s", (current_user_id(), entry_date))
@@ -653,8 +769,10 @@ def clear_weight(entry_date):
 def save_note(entry_date):
     if not _valid_date(entry_date):
         return jsonify({"error": "date must be a valid ISO date (YYYY-MM-DD)"}), 400
-    data = request.get_json(silent=True) or {}
-    notes = str(data.get("notes", "")).strip()[:500]
+    data = _json_body()
+    notes = str(data.get("notes", "")).strip()[:NOTE_MAX]
+    if notes and not _date_in_range(entry_date):
+        return jsonify({"error": DATE_RANGE_ERROR}), 400
     conn = get_db()
     try:
         cursor = conn.execute(
@@ -697,20 +815,23 @@ def get_settings():
 @app.route("/api/setting", methods=["POST"])
 @login_required
 def save_setting():
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
 
     if "key" not in data or "value_lbs" not in data:
         return jsonify({"error": "Missing required fields: key, value_lbs"}), 400
 
-    try:
-        value_lbs = float(data["value_lbs"])
-    except (TypeError, ValueError):
+    value_lbs = _number(data["value_lbs"])
+    if value_lbs is None:
         return jsonify({"error": "value_lbs must be a number"}), 400
 
     if value_lbs <= 0:
         return jsonify({"error": "value_lbs must be greater than zero"}), 400
+    if value_lbs > WEIGHT_MAX_LBS:
+        return jsonify({"error": "value_lbs must be at most 1500"}), 400
 
     key = data["key"]
+    if not isinstance(key, str) or key not in SETTING_KEYS:
+        return jsonify({"error": "key must be goal_weight or starting_weight"}), 400
     overwrite = data.get("overwrite", False)
     value_kg = round(value_lbs / 2.2046, 1)
 
@@ -753,7 +874,7 @@ def get_preferences():
 @app.route("/api/preference", methods=["POST"])
 @login_required
 def save_preference():
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
 
     if "key" not in data or "value" not in data:
         return jsonify({"error": "Missing required fields: key, value"}), 400
@@ -763,9 +884,18 @@ def save_preference():
 
     if not key:
         return jsonify({"error": "key must not be empty"}), 400
+    if not PREF_KEY_RE.fullmatch(key):
+        return jsonify({"error": "key must be up to 64 lowercase letters, digits or underscores"}), 400
+    if len(value) > PREF_VALUE_MAX:
+        return jsonify({"error": "value must be at most 500 characters"}), 400
 
     conn = get_db()
     try:
+        others = conn.execute(
+            "SELECT COUNT(*) AS n FROM preferences WHERE user_id = %s AND key <> %s", (current_user_id(), key)
+        ).fetchone()["n"]
+        if others >= PREFS_MAX_PER_USER:
+            return jsonify({"error": "too many saved settings"}), 400
         conn.execute(
             "INSERT INTO preferences (user_id, key, value) VALUES (%s, %s, %s) "
             "ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value",
@@ -864,24 +994,30 @@ def get_workouts():
 @app.route("/api/workout", methods=["POST"])
 @login_required
 def save_workout():
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     date_val = data.get("date", "")
     workout_type = str(data.get("type", "")).strip()[:100]
     duration = data.get("duration_min")
     kcal = data.get("kcal")
-    note = str(data.get("note", "")).strip()
+    note = str(data.get("note", "")).strip()[:NOTE_MAX]
 
-    if not _valid_date(date_val):
+    if not _valid_date(date_val) or not _date_in_range(date_val):
         return jsonify({"error": "Invalid date"}), 400
     if not workout_type:
         return jsonify({"error": "Invalid workout type"}), 400
-    if not isinstance(duration, int) or duration < 1 or duration > 600:
+    # bool is a subclass of int, so JSON true/false must be refused by name.
+    if isinstance(duration, bool) or not isinstance(duration, int) or duration < 1 or duration > 600:
         return jsonify({"error": "Invalid duration"}), 400
-    if not isinstance(kcal, int) or kcal < 0:
+    if isinstance(kcal, bool) or not isinstance(kcal, int) or kcal < 0 or kcal > KCAL_MAX:
         return jsonify({"error": "Invalid kcal"}), 400
 
     conn = get_db()
     try:
+        on_day = conn.execute(
+            "SELECT COUNT(*) AS n FROM workouts WHERE user_id = %s AND date = %s", (current_user_id(), date_val)
+        ).fetchone()["n"]
+        if on_day >= WORKOUTS_MAX_PER_DAY:
+            return jsonify({"error": "at most 50 workouts a day"}), 400
         cur = conn.execute(
             "INSERT INTO workouts (user_id, date, type, duration_min, kcal, note) "
             "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
@@ -925,10 +1061,10 @@ def get_workout_day_note():
 @app.route("/api/workout-day-note", methods=["POST"])
 @login_required
 def save_workout_day_note():
-    data = request.get_json(silent=True) or {}
-    date_str = data.get("date", "").strip()
-    note = str(data.get("note", "")).strip()[:500]
-    if not date_str or not _valid_date(date_str):
+    data = _json_body()
+    date_str = str(data.get("date", "")).strip()
+    note = str(data.get("note", "")).strip()[:NOTE_MAX]
+    if not date_str or not _valid_date(date_str) or not _date_in_range(date_str):
         return jsonify({"error": "invalid date"}), 400
     conn = get_db()
     try:
