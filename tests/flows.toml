@@ -15,6 +15,9 @@ name = "Reach the sign-in page and start signing in"
 [sign-out]
 name = "Log out, or be sent to sign-in when the session ends"
 
+[try-demo]
+name = "Try the demo from the landing page, without signing up"
+
 [end-demo]
 name = "End a demo by logging out or leaving, and have its account wiped"
 

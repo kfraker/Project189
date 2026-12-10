@@ -534,7 +534,7 @@ def test_signed_out_mid_session_lands_on_sign_in(started_on_home):
     page = started_on_home
     page.context.clear_cookies()
     page.get_by_role("navigation", name="Pages").get_by_role("link", name="Weigh-ins").click()
-    expect(page.get_by_text("Sign in with Google")).to_be_visible()
+    expect(page.get_by_role("button", name="Try the demo")).to_be_visible()
 
 
 def test_modified_clicks_are_left_to_the_browser(started_on_home):

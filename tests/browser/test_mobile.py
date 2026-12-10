@@ -151,14 +151,18 @@ class _MobileFlows:
         Measure once the bounce has finished, so the result doesn't depend on timing."""
         page = signed_out_page
         page.goto("/login")
-        expect(page.get_by_role("link", name="Sign in with Google")).to_be_visible()
+        expect(page.get_by_role("button", name="Try the demo")).to_be_visible()
         page.wait_for_function("document.getAnimations().every(a => a.playState === 'finished')")
         assert _sideways_overflow(page) <= 1
         _assert_fits_screen(page, ".login-card")
         card = page.locator(".login-card").bounding_box()
         width = page.viewport_size["width"]
         assert card["x"] >= 8 and card["x"] + card["width"] <= width - 8, f"no side margin: {card}"
+        _assert_on_screen_and_tappable(page, "#try-demo-btn")
+        _assert_on_screen_and_tappable(page, "#show-sign-in-btn")
+        page.locator("#show-sign-in-btn").tap()
         _assert_on_screen_and_tappable(page, ".google-btn")
+        _assert_on_screen_and_tappable(page, "#back-btn")
 
     @pytest.mark.parametrize("path", PAGES)
     def test_footer_buttons_can_be_tapped(self, mobile, path):
@@ -239,7 +243,7 @@ class _MobileFlows:
         page = open_page()
         _open_menu_item(page, "menu-logout-btn")
         page.wait_for_url("**/login")
-        expect(page.get_by_role("link", name="Sign in with Google")).to_be_visible()
+        expect(page.get_by_role("button", name="Try the demo")).to_be_visible()
 
     @pytest.mark.flow("set-starting-and-goal-weight")
     def test_set_goal_weight_by_touch(self, mobile):

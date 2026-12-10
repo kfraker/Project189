@@ -57,7 +57,7 @@ class _DemoEnds:
         expect(demo_page.locator("#menu-modal")).to_be_visible()
         _press(demo_page, "#menu-logout-btn", self.touch)
         demo_page.wait_for_url("**/login")
-        expect(demo_page.get_by_role("link", name="Sign in with Google")).to_be_visible()
+        expect(demo_page.get_by_role("button", name="Try the demo")).to_be_visible()
         assert _demo_accounts() == []
 
     @pytest.mark.flow("end-demo")
@@ -66,7 +66,7 @@ class _DemoEnds:
         _expire_all_demos()
         demo_page.evaluate("() => fetch('/api/weights')")
         demo_page.wait_for_url("**/login")
-        expect(demo_page.get_by_role("link", name="Sign in with Google")).to_be_visible()
+        expect(demo_page.get_by_role("button", name="Try the demo")).to_be_visible()
 
 
 class TestDesktop(_DemoEnds):

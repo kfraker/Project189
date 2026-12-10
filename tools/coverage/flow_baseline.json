@@ -57,6 +57,9 @@
     "sign-out/desktop",
     "sign-out/phone",
     "sign-out/tablet",
+    "try-demo/desktop",
+    "try-demo/phone",
+    "try-demo/tablet",
     "use-the-menu/desktop",
     "use-the-menu/phone",
     "use-the-menu/tablet"

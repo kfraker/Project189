@@ -465,9 +465,9 @@ def test_log_out_returns_to_sign_in(shell):
     page = open_page()
     _menu_item(page, "Log Out")
     page.wait_for_url("**/login")
-    expect(page.get_by_text("Sign in with Google")).to_be_visible()
+    expect(page.get_by_role("button", name="Try the demo")).to_be_visible()
     page.goto("/")
-    expect(page.get_by_text("Sign in with Google")).to_be_visible()
+    expect(page.get_by_role("button", name="Try the demo")).to_be_visible()
 
 
 # ── No hover tooltips (removed by design, 2026-10-28) ────────────────────────

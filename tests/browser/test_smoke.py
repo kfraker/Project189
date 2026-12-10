@@ -37,7 +37,7 @@ def test_page_loads_cleanly_signed_in(signed_in_page, path, nav_label, title):
     page.wait_for_load_state("networkidle")  # let the page's data requests finish
     expect(page).to_have_title(title)
     expect(page.locator(".site-header")).to_be_visible()
-    expect(page.get_by_text("Sign in with Google")).to_have_count(0)
+    expect(page.get_by_role("button", name="Try the demo")).to_have_count(0)
     expect(page.get_by_role("link", name=nav_label)).to_have_class(re.compile(r"\bactive\b"))
 
 
@@ -62,7 +62,7 @@ def test_header_nav_links_reach_each_page(signed_in_page):
 def test_signed_out_home_shows_login(signed_out_page):
     page = signed_out_page
     page.goto("/")
-    expect(page.get_by_text("Sign in with Google")).to_be_visible()
+    expect(page.get_by_role("button", name="Try the demo")).to_be_visible()
 
 
 @pytest.mark.flow("sign-in")
@@ -71,4 +71,4 @@ def test_signed_out_pages_redirect_to_login(signed_out_page, path):
     page = signed_out_page
     page.goto(path)
     expect(page).to_have_url(re.compile(r"/login\?next=" + re.escape(path) + r"$"))
-    expect(page.get_by_text("Sign in with Google")).to_be_visible()
+    expect(page.get_by_role("button", name="Try the demo")).to_be_visible()
