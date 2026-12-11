@@ -9,7 +9,7 @@ Every user flow in Sweat Equity, with the browser tests that prove it on each de
 | Reach the sign-in page and start signing in | ✅ 5 | ✅ 4 | ✅ 2 |
 | Log out, or be sent to sign-in when the session ends | ✅ 2 | ✅ 2 | ✅ 1 |
 | Try the demo from the landing page, without signing up | ✅ 2 | ✅ 2 | ✅ 1 |
-| End a demo by logging out or leaving, and have its account wiped | ✅ 2 | ✅ 2 | ✅ 2 |
+| End a demo by logging out or leaving, and have its account wiped | ✅ 4 | ✅ 6 | ✅ 4 |
 | Move between Home, Weigh-ins and Workouts | ✅ 4 | ✅ 2 | ✅ 1 |
 | See starting, current, lost and goal weight, streak, weekly burn and trend on Home | ✅ 5 | ✅ 2 | ✅ 1 |
 | Set a starting weight and a goal weight | ✅ 3 | ✅ 2 | ✅ 1 |
@@ -22,7 +22,7 @@ Every user flow in Sweat Equity, with the browser tests that prove it on each de
 | Log a workout, with an optional note for the day | ✅ 6 | ✅ 6 | ✅ 2 |
 | Delete one or several workouts | ✅ 5 | ✅ 2 | ✅ 1 |
 | Review workouts by day, with totals, this week's stats and a date range | ✅ 5 | ✅ 2 | ✅ 1 |
-| Open and close the menu | ✅ 2 | ✅ 2 | ✅ 1 |
+| Open and close the menu | ✅ 3 | ✅ 4 | ✅ 2 |
 | Change settings such as units and save or discard them | ✅ 4 | ✅ 2 | ✅ 1 |
 | Choose a profile picture | ✅ 2 | ✅ 2 | ✅ 1 |
 | Set a fighter name and goal mode on the fight card | ✅ 2 | ✅ 2 | ✅ 1 |
@@ -46,9 +46,9 @@ Every user flow in Sweat Equity, with the browser tests that prove it on each de
 - **Tablet:** `tests/browser/test_landing.py::TestTablet::test_try_the_demo_opens_home_as_a_demo_account[chromium]`
 
 ### End a demo by logging out or leaving, and have its account wiped
-- **Desktop:** `tests/browser/test_demo_session.py::TestDesktop::test_a_lapsed_demo_returns_to_sign_in_on_the_next_action[chromium]`, `tests/browser/test_demo_session.py::TestDesktop::test_logging_out_wipes_the_demo[chromium]`
-- **Phone:** `tests/browser/test_demo_session.py::TestPhone::test_a_lapsed_demo_returns_to_sign_in_on_the_next_action[chromium]`, `tests/browser/test_demo_session.py::TestPhone::test_logging_out_wipes_the_demo[chromium]`
-- **Tablet:** `tests/browser/test_demo_session.py::TestTablet::test_a_lapsed_demo_returns_to_sign_in_on_the_next_action[chromium]`, `tests/browser/test_demo_session.py::TestTablet::test_logging_out_wipes_the_demo[chromium]`
+- **Desktop:** `tests/browser/test_demo_indicators.py::TestDesktop::test_ending_the_demo_from_the_badge[chromium]`, `tests/browser/test_demo_indicators.py::TestDesktop::test_ending_the_demo_from_the_menu[chromium]`, `tests/browser/test_demo_session.py::TestDesktop::test_a_lapsed_demo_returns_to_sign_in_on_the_next_action[chromium]`, `tests/browser/test_demo_session.py::TestDesktop::test_logging_out_wipes_the_demo[chromium]`
+- **Phone:** `tests/browser/test_demo_indicators.py::TestPhone::test_ending_the_demo_from_the_badge[chromium]`, `tests/browser/test_demo_indicators.py::TestPhone::test_ending_the_demo_from_the_menu[chromium]`, `tests/browser/test_demo_indicators.py::TestSmallPhone::test_ending_the_demo_from_the_badge[chromium]`, `tests/browser/test_demo_indicators.py::TestSmallPhone::test_ending_the_demo_from_the_menu[chromium]`, `tests/browser/test_demo_session.py::TestPhone::test_a_lapsed_demo_returns_to_sign_in_on_the_next_action[chromium]`, `tests/browser/test_demo_session.py::TestPhone::test_logging_out_wipes_the_demo[chromium]`
+- **Tablet:** `tests/browser/test_demo_indicators.py::TestTablet::test_ending_the_demo_from_the_badge[chromium]`, `tests/browser/test_demo_indicators.py::TestTablet::test_ending_the_demo_from_the_menu[chromium]`, `tests/browser/test_demo_session.py::TestTablet::test_a_lapsed_demo_returns_to_sign_in_on_the_next_action[chromium]`, `tests/browser/test_demo_session.py::TestTablet::test_logging_out_wipes_the_demo[chromium]`
 
 ### Move between Home, Weigh-ins and Workouts
 - **Desktop:** `tests/browser/test_navigation.py::test_back_and_forward_swap_pages_in_place[chromium]`, `tests/browser/test_navigation.py::test_keyboard_user_lands_in_the_new_pages_content[chromium]`, `tests/browser/test_navigation.py::test_nav_click_swaps_the_page_without_a_full_load[chromium]`, `tests/browser/test_smoke.py::test_header_nav_links_reach_each_page[chromium]`
@@ -111,9 +111,9 @@ Every user flow in Sweat Equity, with the browser tests that prove it on each de
 - **Tablet:** `tests/browser/test_mobile.py::TestTablet::test_page_does_not_scroll_sideways[chromium-/workouts]`
 
 ### Open and close the menu
-- **Desktop:** `tests/browser/test_shell_flows.py::test_menu_closes_with_x_and_escape[chromium]`, `tests/browser/test_shell_flows.py::test_menu_lists_items_in_order[chromium]`
-- **Phone:** `tests/browser/test_mobile.py::TestPhone::test_menu_fits_and_closes[chromium]`, `tests/browser/test_mobile.py::TestSmallPhone::test_menu_fits_and_closes[chromium]`
-- **Tablet:** `tests/browser/test_mobile.py::TestTablet::test_menu_fits_and_closes[chromium]`
+- **Desktop:** `tests/browser/test_demo_indicators.py::TestDesktop::test_ending_the_demo_from_the_menu[chromium]`, `tests/browser/test_shell_flows.py::test_menu_closes_with_x_and_escape[chromium]`, `tests/browser/test_shell_flows.py::test_menu_lists_items_in_order[chromium]`
+- **Phone:** `tests/browser/test_demo_indicators.py::TestPhone::test_ending_the_demo_from_the_menu[chromium]`, `tests/browser/test_demo_indicators.py::TestSmallPhone::test_ending_the_demo_from_the_menu[chromium]`, `tests/browser/test_mobile.py::TestPhone::test_menu_fits_and_closes[chromium]`, `tests/browser/test_mobile.py::TestSmallPhone::test_menu_fits_and_closes[chromium]`
+- **Tablet:** `tests/browser/test_demo_indicators.py::TestTablet::test_ending_the_demo_from_the_menu[chromium]`, `tests/browser/test_mobile.py::TestTablet::test_menu_fits_and_closes[chromium]`
 
 ### Change settings such as units and save or discard them
 - **Desktop:** `tests/browser/test_shell_flows.py::test_settings_health_bar_switch_unlocks_fighter_name[chromium]`, `tests/browser/test_shell_flows.py::test_settings_switch_to_kilograms_applies_and_persists[chromium]`, `tests/browser/test_shell_flows.py::test_settings_unsaved_changes_close_without_saving[chromium]`, `tests/browser/test_shell_flows.py::test_settings_unsaved_changes_save_and_close[chromium]`

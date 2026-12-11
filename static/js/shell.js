@@ -867,8 +867,49 @@ window.addEventListener(
         if (window.openSettings) window.openSettings();
     });
     logoutBtn.addEventListener('click', () => {
-        window.location.href = '/logout';
+        if (logoutBtn.hasAttribute('data-end-demo')) {
+            close();
+            confirmEndDemo();
+        } else {
+            window.location.href = '/logout';
+        }
     });
+})();
+
+/* ── Demo indicators (story 8.7) ──
+   Demo accounts get a DEMO badge by the title and End Demo in the menu. Both ask first,
+   because ending wipes the demo account (/logout) and returns to the landing card. */
+function confirmEndDemo() {
+    const modal = document.getElementById('app-confirm-modal');
+    const keep = document.getElementById('app-confirm-cancel');
+    function onKey(e) {
+        if (e.key === 'Escape') {
+            e.stopPropagation();
+            keep.click();
+        }
+    }
+    function done() {
+        modal.removeEventListener('keydown', onKey);
+        modalClose(modal);
+    }
+    window.showAppConfirm(
+        'End the demo?',
+        "Your changes will be wiped and you'll go back to the start.",
+        'End Demo',
+        () => {
+            done();
+            window.location.href = '/logout';
+        },
+        done,
+        'Keep exploring'
+    );
+    modalOpen(modal);
+    modal.addEventListener('keydown', onKey);
+    keep.focus();
+}
+(() => {
+    const badge = document.getElementById('demo-badge');
+    if (badge) badge.addEventListener('click', confirmEndDemo);
 })();
 
 /* ── Profile pic picker ── */

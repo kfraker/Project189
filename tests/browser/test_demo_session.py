@@ -55,7 +55,8 @@ class _DemoEnds:
         assert len(_demo_accounts()) == 1
         _press(demo_page, "#profile-btn", self.touch)
         expect(demo_page.locator("#menu-modal")).to_be_visible()
-        _press(demo_page, "#menu-logout-btn", self.touch)
+        _press(demo_page, "#menu-logout-btn", self.touch)  # End Demo, story 8.7
+        _press(demo_page, "#app-confirm-ok", self.touch)
         demo_page.wait_for_url("**/login")
         expect(demo_page.get_by_role("button", name="Try the demo")).to_be_visible()
         assert _demo_accounts() == []

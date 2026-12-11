@@ -275,6 +275,13 @@ def _env_badge():
     return {"env_badge": "production-warning" if app.debug else None}
 
 
+@app.context_processor
+def _demo_indicators():
+    """Story 8.7: a signed-in demo account sees a DEMO badge and End Demo; real accounts
+    see the page exactly as before."""
+    return {"is_demo": is_demo_session() and "user_id" in session}
+
+
 @app.after_request
 def _cache_static_files(response):
     """Let browsers and the CDN reuse static files. URLs with a content hash (?v=) never

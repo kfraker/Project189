@@ -230,6 +230,35 @@
         }
         .menu-modal-close:hover { color: rgba(255,255,255,0.8); }
 
+        /* ── Demo badge (story 8.7): only rendered for demo accounts ── */
+        .site-title-wrap {
+            display: flex; align-items: center; justify-content: center;
+            gap: 10px; min-width: 0;
+        }
+        .demo-badge {
+            flex-shrink: 0; min-height: 24px; padding: 3px 10px;
+            border-radius: 999px; border: 1px solid #ff2d78;
+            background: #e0105f; color: #fff;
+            font: 700 11px/16px Arial, sans-serif; letter-spacing: 0.12em;
+            box-shadow: 0 0 10px rgba(255, 45, 120, 0.6);
+            cursor: pointer;
+            transition: box-shadow 0.18s, transform 0.18s;
+        }
+        .demo-badge:hover { box-shadow: 0 0 16px rgba(255, 45, 120, 0.9); transform: scale(1.05); }
+        .demo-badge:focus-visible { outline: 2px solid #ffe0ee; outline-offset: 2px; }
+        @media (max-width: 560px) {
+            .site-title-wrap { flex: 1; align-self: flex-start; gap: 6px; padding: 10px 0 8px; }
+            .site-title-wrap .site-title {
+                flex: 0 1 auto; padding: 0; white-space: nowrap;
+                font-size: clamp(13px, 4.1vw, 22px);
+            }
+            .demo-badge { padding: 3px 6px; font-size: 10px; letter-spacing: 0.06em; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .demo-badge { transition: none; }
+            .demo-badge:hover { transform: none; }
+        }
+
 
         /* ── Main content area ── */
         .site-main {
@@ -306,7 +335,12 @@
             </button>
         </nav>
     </div>
+    {% if is_demo %}<div class="site-title-wrap">{% endif %}
     <div class="page-region" data-region="header_title">{% block header_title %}<h1 class="site-title">Sweat Equity</h1>{% endblock %}</div>
+    {% if is_demo %}
+        <button type="button" class="demo-badge" id="demo-badge" aria-haspopup="dialog" aria-label="Demo account: end demo">DEMO</button>
+    </div>
+    {% endif %}
     <div class="site-header-stats" aria-label="Page stats" data-region="header_stats">{% block header_stats %}{% endblock %}</div>
 </header>
 
@@ -696,8 +730,8 @@
             <button class="menu-modal-btn" id="menu-profile-btn">
                 <span class="menu-modal-btn-label">Profile</span>
             </button>
-            <button class="menu-modal-btn" id="menu-logout-btn">
-                <span class="menu-modal-btn-label">Log Out</span>
+            <button class="menu-modal-btn" id="menu-logout-btn"{% if is_demo %} data-end-demo aria-haspopup="dialog"{% endif %}>
+                <span class="menu-modal-btn-label">{% if is_demo %}End Demo{% else %}Log Out{% endif %}</span>
             </button>
         </div>
         <button class="menu-modal-close" id="menu-modal-close" aria-label="Close menu">✕</button>
