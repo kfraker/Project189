@@ -10,12 +10,19 @@ on:
 
 jobs:
   test:
+    # Runs once per Postgres version the app uses: 17 is production, 18 is the demo database.
+    # The 17 run keeps the name "test", the check main's branch protection requires.
+    name: ${{ matrix.postgres == 17 && 'test' || format('test (Postgres {0})', matrix.postgres) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [17, 18]
 
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_USER: sweat
           POSTGRES_PASSWORD: sweat
@@ -84,7 +91,7 @@ jobs:
         run: python tools/coverage/check_flows.py
 
       - name: Upload Python coverage to Codecov
-        if: always()
+        if: always() && matrix.postgres == 17
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -93,7 +100,7 @@ jobs:
           fail_ci_if_error: true
 
       - name: Upload page-code coverage to Codecov
-        if: always()
+        if: always() && matrix.postgres == 17
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -105,7 +112,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: coverage-report
+          name: coverage-report-pg${{ matrix.postgres }}
           path: coverage/
           if-no-files-found: ignore
 
@@ -113,6 +120,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-test-failures
+          name: browser-test-failures-pg${{ matrix.postgres }}
           path: test-results/
           if-no-files-found: ignore

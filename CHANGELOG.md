@@ -21,6 +21,7 @@
 ### Changed
 - `tools/sandbox/seed_mock_data.py` now calls `demo_data.seed_account` instead of posting each row through the API, so the sandbox gets the same data as a demo account in about 2 seconds instead of 74. Its plan tests moved to `tests/test_demo_data.py`; `tests/test_sandbox_seed.py` keeps the refuse-outside-the-sandbox tests.
 - Roadmap: demo mode (Epic 8) moved ahead of Epics 6 and 7, with the public-facing hardening as story 8.9 before the demo goes live, the landing card as 8.6, and the tour (8.8) moved to a later release. Decision log entry added.
+- CI tests against Postgres 17 (production) and 18 (demo) in a matrix instead of Postgres 16 alone. The 17 job keeps the name `test`, the check main's branch protection requires; the 18 job is `test (Postgres 18)`. Codecov uploads come from the 17 job only, and artifact names carry a `-pg17`/`-pg18` suffix so the two jobs don't collide.
 
 ### Security
 - Lint tooling (`tools/lint`, dev-only, never deployed): `npm update cross-spawn` moved it from 7.0.6 to 7.1.2 (GHSA-m6qr-m48x-3xhh, argument injection on Windows). ESLint and Prettier checks still pass, and `npm audit` reports 0 vulnerabilities in both `tools/lint` and `tools/coverage`.

@@ -2,6 +2,10 @@
 
 Key decisions behind Sweat Equity and why they were made. Newest first. Earlier entries were written up afterward from project history.
 
+## Test on the Postgres versions the app really uses (2026-12-11)
+**Decision:** CI runs the full suite twice, on Postgres 17 (the live database) and 18 (the demo database), instead of once on 16.
+**Why:** the live and demo databases had moved ahead of CI, so tests passed on a version that serves no one. Both runs happen at once, so a push takes no longer to check. The Postgres 17 run keeps the name `test`, the check that main's branch protection requires, so nothing in the repo settings had to change. Coverage is uploaded from the 17 run only, so Codecov doesn't count it twice.
+
 ## Input limits instead of a rate limit for the demo (2026-12-08)
 **Decision:** story 8.9 limits what each request and each account can hold (16 KB per request, at most 50 workouts a day, dates from 1900 to tomorrow, 100 saved preferences, 500-character notes), rather than limiting how many requests a visitor can make. Scripts get a strict Content Security Policy with a per-response nonce; inline styles stay allowed.
 **Why:** the limits are free, need no new service, and also protect real accounts. Demo accounts already can't pile up: at most 20 run at once and each is wiped 5 minutes after its last request. Allowing inline styles avoids rewriting every template's style attributes, and styles can't run code; scripts are where the risk is. **Gap:** nothing stops one visitor sending many requests quickly. A request-rate limit is left for the 7.1 security review, which will check what Vercel's free plan offers before adding anything.
