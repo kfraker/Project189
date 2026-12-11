@@ -23,6 +23,7 @@
 - Roadmap: demo mode (Epic 8) moved ahead of Epics 6 and 7, with the public-facing hardening as story 8.9 before the demo goes live, the landing card as 8.6, and the tour (8.8) moved to a later release. Decision log entry added.
 
 ### Security
+- Lint tooling (`tools/lint`, dev-only, never deployed): `npm update cross-spawn` moved it from 7.0.6 to 7.1.2 (GHSA-m6qr-m48x-3xhh, argument injection on Windows). ESLint and Prettier checks still pass, and `npm audit` reports 0 vulnerabilities in both `tools/lint` and `tools/coverage`.
 - Coverage tooling (`tools/coverage`, dev-only, never deployed): `npm audit fix` updated minimatch to 11.0.11, and a `glob` override (`^14.0.6`, now 14.0.8) replaces the vulnerable 13.0.7 that c8 12's `test-exclude` pulls in (GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g). `npm audit` reports 0 vulnerabilities and the coverage report still runs.
 
 ## 4.3.0 (2026-11-25)
