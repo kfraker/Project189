@@ -901,7 +901,7 @@ function confirmEndDemo() {
             window.location.href = '/logout';
         },
         done,
-        'Keep exploring'
+        'Keep exploring',
     );
     modalOpen(modal);
     modal.addEventListener('keydown', onKey);
